@@ -29,6 +29,7 @@ Checkout [my webm guide](https://chameleon-ai.github.io/webm-guide/) if you want
 - Automatic resolution scaling
 - Automatic audio bit-rate reduction based on length
 - Automatic stereo or mono mixdown based on audio bit-rate
+- Automatic HDR to standard colorspace conversion
 - Volume normalization
 - Automatic cropping (remove black bars)
 - Precise clipping to the nearest millisecond
@@ -119,7 +120,8 @@ Use `-o`/`--output` to specify a custom file name or directory. If `-o` is a dir
 | `--font` | Font to use when specifying `--caption`. | `--font Impact` |
 | `--fps` | Manual fps override. If not specified, fps will be automatically determined based on video length. | `--fps 24` |
 | `-g` / `--group_of_pictures` | Manually set ffmpeg's group-of-pictures interval (a.k.a [keyframe interval](https://www.ioriver.io/terms/keyframe-interval)), in frames. This is directly passed as the `-g` argument to ffmpeg. Not recommended to mess with this unless you know what you're doing. | `-g 60` |
-| `--hdr` | Convert HDR to the standard colorspace using [zscale transfer](https://ffmpeg.org/ffmpeg-filters.html#zscale-1). | `--hdr` |
+| `--hdr` | Convert HDR to the standard colorspace using [zscale transfer](https://ffmpeg.org/ffmpeg-filters.html#zscale-1). Note: The script already attempts to detect HDR inputs and automatically sets this flag on detection, it is usually not necessary to manually set this. | `--hdr` |
+| `--hdr_keep` | Overrides automatic HDR detection and conversion, preserving the source video colorspace. | `--hdr_keep` |
 | `-i` / `--input` | Input file to process. Use this if deducing from a context specific argument fails. | `-i input.mp4` |
 | `-k` / `--keep_temp_files` | Keep temporary files like `temp.opus` and `temp.mkv` | `-k` |
 | `--list_audio` | List audio tracks and quit. Use if you don't know which `--audio_index` or `--audio_lang` to specify. | `--list_audio` |

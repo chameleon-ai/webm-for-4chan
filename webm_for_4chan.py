@@ -582,6 +582,20 @@ def get_audio_layout(input_filename : str, track : int):
     print(result.stdout)
     return None, False
 
+# Return a tuple containing the video stream's color space, color primaries, and color transfer characteristics
+def get_colorspace(input_filename : str):
+    ffprobe_cmd = [ffprobe_exe, '-v', 'error', '-hide_banner', '-of', 'default=noprint_wrappers=1:nokey=1', '-show_streams', '-select_streams', 'v:0', '-print_format', 'json', input_filename]
+    result = subprocess.run(ffprobe_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if result.returncode != 0:
+        print(result.stdout)
+        raise RuntimeError('ffprobe returned error code {}'.format(result.returncode))
+    stream_info = json.loads(result.stdout)
+    streams = stream_info.get('streams')
+    if streams is not None and len(streams) > 0:
+        stream = streams[0]
+        return stream.get('color_space'), stream.get('color_primaries'), stream.get('color_transfer')
+    return None, None, None
+
 # Simply renders the audio to file and gets its size.
 # This is the most precise way of knowing the final audio size and rendering this takes a fraction of the time it takes to render the video.
 # Returns a tuple containing the audio bit rate, audio filters if applicable, the surround workaround filter if applicable, and a special flag if no audio streams were found
@@ -1899,6 +1913,7 @@ if __name__ == '__main__':
         parser.add_argument('--font', type=str, help="Font to use for captions.")
         parser.add_argument('--fps', type=float, help='Manual fps override.')
         parser.add_argument('--hdr', action='store_true', help="Process HDR input to the standard colorspace.")
+        parser.add_argument('--hdr_keep', action='store_true', help="Overrides auto HDR detection and keeps the source colorspace.")
         parser.add_argument('--list_audio', action='store_true', help="List audio tracks and quit. Use if you don't know which --audio_index or --audio_lang to specify.")
         parser.add_argument('--list_subs', action='store_true', help="List embedded subtitles and quit. Use if you don't know which --sub_index or --sub_lang to specify.")
         parser.add_argument('--mono', action='store_true', help="Do mono mixdown. Equivalent to --mixdown mono")
@@ -2063,6 +2078,15 @@ if __name__ == '__main__':
                 if start_time.total_seconds() == 0:
                     full_video = True
             print('duration:', duration)
+            # Detect HDR colorspace and automatically enable --hdr if applicable
+            if not args.hdr_keep:
+                try:
+                    color_space, color_primaries, color_transfer = get_colorspace(input_filename)
+                    if color_space == 'bt2020nc' or color_primaries == 'bt2020' or color_transfer == 'smpte2084':
+                        print('HDR colorspace {}/{}/{} detected. Enabling standard colorspace remapping.'.format(color_space, color_primaries, color_transfer))
+                        args.hdr = True
+                except Exception as e:
+                    print('Warning: Could not detect colorspace: {}'.format(e))
             result = process_video(input_filename, start_time, duration, args, full_video)
             print('output file: "{}"'.format(result))
             cleanup()   
